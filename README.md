@@ -62,7 +62,7 @@ La búsqueda en vivo depende del acceso web disponible. Si una oferta no se pued
 
 > Prepara mi candidatura para esta oferta. Después hazme una entrevista y dame una prueba de 30 minutos. Reserva la solución hasta que entregue mi intento.
 
-Cada candidatura tiene una guía de entrevista y una prueba del puesto. Para atención al cliente podrías practicar una respuesta a una reclamación. Para análisis de datos podrías detectar discrepancias en una tabla ficticia. Consulta `pruebas.md` después del simulacro si prefieres evitar la solución. Son ejercicios de práctica, no exámenes oficiales de la empresa.
+Cada candidatura tiene una guía de entrevista y una prueba del puesto. Para atención al cliente podrías practicar una respuesta a una reclamación. Para análisis de datos podrías detectar discrepancias en una tabla ficticia. Consulta `pruebas.md` después del simulacro si prefieres evitar la solución. Son ejercicios de práctica, no exámenes oficiales de la empresa. En ejercicios de SQLite, Codex conserva tu respuesta original y restaura los comparadores que el chat haya convertido en entidades HTML en una copia antes de evaluarla.
 
 ## Qué personaliza el proyecto
 
@@ -103,6 +103,8 @@ Un dato marcado como `interno` queda fuera del CV. La exclusión de Git no cifra
 - Para conversar y preparar borradores en Markdown basta con Codex y acceso al proyecto. Puedes pegar el anuncio si no hay navegación disponible.
 - Para ejecutar el verificador de perfil y el generador se requiere Python 3.10 o posterior. Puedes pedir a Codex que compruebe qué herramientas tienes disponibles.
 - Para compilar y comprobar el PDF se necesitan Tectonic o pdfLaTeX y el paquete de Python `pypdf`. Sin compilador puedes conservar el Markdown y generar solo el archivo LaTeX.
+
+Antes de compilar, Codex comprueba si Tectonic tiene los recursos necesarios usando una plantilla de prueba sin datos personales. Si falla una descarga de Tectonic, el generador puede reintentarla dos veces en la misma versión. El comando `revisar` muestra por versión si hay aprobación registrada, si es simulada y si se verificó la entrega. Consulta los [comandos y límites](GUIA_CV.md).
 
 Antes de compartir un PDF, revisa el contacto, las fechas, los enlaces y todas las páginas. Las pruebas de lectura comprueban el documento generado. Cada sistema de selección puede interpretarlo de forma distinta.
 

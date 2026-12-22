@@ -2,16 +2,18 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from perfil import inspect_state, safe, validate_fact, scaffold, audit_case, session_context
+from perfil import inspect_state, safe, validate_fact, scaffold, audit_case, case_folder, session_context
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "plantillas" / "cv.tex.tpl"
@@ -168,12 +170,79 @@ def check_pdf(pdf, lines, urls, max_pages):
     return len(pages)
 
 
+# Solo errores de transporte. Un error de LaTeX no mejora al repetirlo.
+DOWNLOAD_ERROR = re.compile(
+    rb"couldn't get it from the internet|error sending request|failed to download|"
+    rb"connection (?:reset|refused|timed out)|dns error|temporary failure in name resolution|"
+    rb"operation timed out|(?:http|status)[^\r\n]{0,24}\b(?:429|50[0234])\b", re.I)
+
+
+def compile_pdf(cmd, version, report):
+    pdf = version / "cv.pdf"
+    report["compilacion"] = "fallido"
+    log = version / "compilacion.log"
+    for attempt in range(1, 4):
+        report["intentos"] = attempt
+        try:
+            result = subprocess.run(cmd, cwd=version, stdout=subprocess.PIPE,
+                                    stderr=subprocess.STDOUT, timeout=180)
+        except subprocess.TimeoutExpired as exc:
+            with log.open("ab") as stream:
+                stream.write((exc.stdout or b"") + b"\nTimeout\n")
+            raise ValueError("El motor superó 180 s. Consulta compilacion.log") from exc
+        with log.open("ab") as stream:
+            stream.write(f"\n--- intento {attempt} ---\n".encode() + result.stdout)
+        if result.returncode == 0 and pdf.is_file():
+            report["compilacion"] = "aprobado"
+            return pdf
+        if cmd[0] != "tectonic" or "--only-cached" in cmd or not DOWNLOAD_ERROR.search(result.stdout):
+            raise ValueError("Error del motor. Consulta compilacion.log")
+        if attempt == 3:
+            raise ValueError("Tectonic no pudo descargar recursos en tres intentos. Comprueba la red "
+                             "y el permiso de descarga o usa --motor pdflatex si está instalado. "
+                             "Se conserva cv.tex. Consulta compilacion.log")
+        if pdf.exists():
+            pdf.unlink()  # No aceptar una salida parcial del intento anterior.
+        time.sleep(attempt)
+
+
+def cached_template():
+    """Prueba la plantilla sin leer el perfil ni crear versiones."""
+    sample = r"\cvname{CV}\cvsection{Perfil}\cvrole{Texto}\cvitem{Prueba}"
+    tex = TEMPLATE.read_text(encoding="utf-8").replace("%%CONTENIDO%%", sample)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        (folder / "cv.tex").write_bytes(tex.encode())
+        try:
+            probe = subprocess.run(["tectonic", "--untrusted", "--only-cached", "cv.tex"],
+                                   cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   timeout=45)
+        except subprocess.TimeoutExpired as exc:
+            raise ValueError("La prueba de recursos superó 45 s") from exc
+        return probe.returncode == 0 and (folder / "cv.pdf").is_file()
+
+
+def engine_status():
+    if not shutil.which("tectonic"):
+        return "Tectonic no disponible. Comprueba pdfLaTeX o usa --solo-tex."
+    if cached_template():
+        return "Plantilla disponible en la caché de Tectonic."
+    return ("Plantilla no disponible en la caché actual. Comprueba la instalación y usa "
+            "preparar en un entorno con permisos para descargar recursos o con otro motor.")
+
+
 def prepare(args):
     source = args.markdown.absolute()
     if source.name != "cv.md" or args.max_paginas < 1:
         raise ValueError("Usa el cv.md del expediente y un máximo positivo de páginas")
     template_name = getattr(args, "plantilla", "default")
     tex, lines, urls, signature = render(source, template_name)
+    engine = args.motor or next((name for name in ("tectonic", "pdflatex") if shutil.which(name)), None)
+    offline = os.environ.get("CODEX_SANDBOX_NETWORK_DISABLED") == "1"
+    if not args.solo_tex and engine == "tectonic" and shutil.which(engine) and offline:
+        if not cached_template():
+            raise ValueError("Sin recursos de Tectonic en esta caché y sin red. Antes de crear una versión, "
+                             "solicita permiso para preparar con acceso a recursos o usa --solo-tex.")
     versions = source.parent / "versiones"
     versions.mkdir(exist_ok=True)
     version = Path(tempfile.mkdtemp(prefix="rev-", dir=versions))
@@ -186,20 +255,15 @@ def prepare(args):
     print(version, flush=True)
     if args.solo_tex:
         return
-    engine = args.motor or next((name for name in ("tectonic", "pdflatex") if shutil.which(name)), None)
     if not engine or not shutil.which(engine):
         raise ValueError("Compilación no ejecutada. El .tex está disponible")
     cmd = ([engine, "--untrusted", "--keep-logs", "cv.tex"] if engine == "tectonic" else
            [engine, "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", "cv.tex"])
+    if engine == "tectonic" and offline:
+        cmd.insert(1, "--only-cached")
     report["motor"] = engine
     try:
-        result = subprocess.run(cmd, cwd=version, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        (version / "compilacion.log").write_bytes(result.stdout)
-        pdf = version / "cv.pdf"
-        if result.returncode or not pdf.is_file():
-            report["compilacion"] = "fallido"
-            raise ValueError("Error del motor. Consulta compilacion.log")
-        report["compilacion"] = "aprobado"
+        pdf = compile_pdf(cmd, version, report)
         report["huellas"]["pdf"] = digest(pdf.read_bytes())
         report["extraccion"] = "fallido"
         try:
@@ -212,9 +276,9 @@ def prepare(args):
         write_json(report_path, report)
 
 
-def release(args):
-    check_case(args.version, version=True)
-    version = args.version.resolve()
+def verified_version(version):
+    check_case(version, version=True)
+    version = version.resolve()
     source = version.parent.parent / "cv.md"
     report = read_json(version / "revision.json")
     tex, lines, urls, signature = render(source, report.get("plantilla", "default"))
@@ -231,19 +295,86 @@ def release(args):
     if any(report.get(k) != "aprobado" for k in ("compilacion", "extraccion")):
         raise ValueError("Revisión técnica incompleta")
     check_pdf(version / "cv.pdf", lines, urls, report["max_paginas"])
-    destination = version / "entrega"
-    if destination.exists():
-        if all((destination / name).read_bytes() == data for name, data in (("cv.pdf", pdf), ("cv.tex", tex.encode()))):
-            print(destination)
-            return
+    return pdf, tex.encode(), consent
+
+
+def check_delivery(destination, pdf, tex):
+    if ({p.name for p in destination.iterdir()} != {"cv.pdf", "cv.tex"}
+            or (destination / "cv.pdf").read_bytes() != pdf
+            or (destination / "cv.tex").read_bytes() != tex):
         raise ValueError("Existe una entrega con contenido diferente")
+
+
+def release(args):
+    version = args.version
+    pdf, tex, _ = verified_version(version)
+    destination = version.resolve() / "entrega"
+    if destination.exists():
+        check_delivery(destination, pdf, tex)
+        print(destination)
+        return
     with tempfile.TemporaryDirectory(dir=version) as staging:
         ready = Path(staging) / "entrega"
         ready.mkdir()
         (ready / "cv.pdf").write_bytes(pdf)
-        (ready / "cv.tex").write_bytes(tex.encode())
+        (ready / "cv.tex").write_bytes(tex)
         ready.rename(destination)
     print(destination)
+
+
+def review_status(slug):
+    audit_case(ROOT, slug)
+    print("Estructura del expediente completa.")
+    versions = safe(ROOT, case_folder(ROOT, slug) / "versiones")
+    folders = sorted(versions.glob("rev-*")) if versions.is_dir() else []
+    if not folders:
+        print("Sin versiones de CV para revisar.")
+    for folder in folders:
+        check_case(folder, version=True)
+        if not (folder / "aprobacion.json").exists():
+            status = "Sin aprobación registrada."
+        else:
+            try:
+                pdf, tex, consent = verified_version(folder)
+                status = ("Aprobación simulada vigente." if consent.get("simulada")
+                          else "Aprobación registrada vigente.")
+                delivery = folder / "entrega"
+                if delivery.exists():
+                    check_delivery(delivery, pdf, tex)
+                    status += " Entrega local verificada."
+            except (OSError, ValueError, KeyError, TypeError, AttributeError, ImportError):
+                status = "No se pudo validar la aprobación o la entrega. Revisa esta versión."
+        print(folder.name, status)
+
+
+# En SQLite las comillas duplicadas escapan el delimitador. No tocar datos
+# textuales, identificadores entre comillas ni comentarios de la consulta.
+SQL_TOKEN = re.compile(
+    r"""--[^\n]*|/\*.*?(?:\*/|\Z)|'(?:''|[^'])*(?:'|\Z)|"(?:""|[^"])*(?:"|\Z)"""
+    r"|\x60(?:\x60\x60|[^\x60])*(?:\x60|\Z)|\[[^\]]*(?:\]|\Z)"
+    r"|(?P<op>&(?:lt|gt|#0*6[02]|#x0*3[ce]);)", re.I | re.S)
+
+
+def sql_operators(text):
+    def convert(match):
+        op = match["op"]
+        if not op:
+            return match[0]
+        return "<" if op.lower().endswith(("lt;", "60;", "3c;")) else ">"
+    return SQL_TOKEN.sub(convert, text)
+
+
+def save_sql(slug, source, target):
+    folder = case_folder(ROOT, slug)
+    for name in (source, target):
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+\.sql", name):
+            raise ValueError("Usa nombres .sql simples del expediente")
+    raw = safe(ROOT, folder / source).read_bytes().decode("utf-8")
+    result = sql_operators(raw)
+    output = safe(ROOT, folder / target)
+    with output.open("xb") as stream:
+        stream.write(result.encode("utf-8"))
+    print("Operadores restaurados." if result != raw else "Sin cambios en los operadores.")
 
 
 def start(root, task, use_codex):
@@ -277,6 +408,7 @@ def start(root, task, use_codex):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="accion", required=True)
+    commands.add_parser("recursos", help="Probar la caché de Tectonic sin datos de perfil")
     build = commands.add_parser("preparar")
     build.add_argument("markdown", type=Path)
     build.add_argument("--solo-tex", action="store_true")
@@ -292,11 +424,18 @@ def main():
     for action in ("expediente", "revisar"):
         command = commands.add_parser(action)
         command.add_argument("id", help="empresa-puesto-portal-id en minúsculas")
+    sql = commands.add_parser("normalizar-sql", help="Restaura comparadores de SQLite en una copia")
+    sql.add_argument("id")
+    sql.add_argument("entrada")
+    sql.add_argument("salida")
     build.add_argument("--max-paginas", default=2, type=int)
     publish = commands.add_parser("entregar")
     publish.add_argument("version", type=Path)
     args = parser.parse_args()
     try:
+        if args.accion == "recursos":
+            print(engine_status())
+            return 0
         if args.accion == "iniciar":
             return start(ROOT, args.tarea, args.codex)
         if args.accion == "estado":
@@ -310,8 +449,9 @@ def main():
         elif args.accion == "expediente":
             print(scaffold(ROOT, args.id))
         elif args.accion == "revisar":
-            audit_case(ROOT, args.id)
-            print("Estructura del expediente completa. Falta la revisión humana del contenido.")
+            review_status(args.id)
+        elif args.accion == "normalizar-sql":
+            save_sql(args.id, args.entrada, args.salida)
         else:
             (prepare if args.accion == "preparar" else release)(args)
     except (OSError, ValueError, KeyError, ImportError) as err:

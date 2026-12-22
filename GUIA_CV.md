@@ -84,6 +84,18 @@ Sustituye el identificador por uno en minúsculas con guiones. Incluye el portal
 | pruebas.md | Caso original, variante difícil, tiempo, entregable, rúbrica sobre 100, solución y práctica de mejora. |
 | cv.md | Lo redacta Codex para esa oferta cuando hay material suficiente. No se crea vacío. |
 
+Tras validar la estructura, `revisar` enumera las versiones. Distingue la falta de aprobación, una aprobación simulada y una aprobación registrada. Comprueba las huellas contra las fuentes actuales, la extracción y la entrega local si existe. Una versión antigua puede haber quedado desactualizada. El código de salida correcto indica estructura completa. Lee el estado de cada versión antes de usarla.
+
+## Intentos de SQLite recibidos por chat
+
+Guarda el bloque SQL recibido sin las cercas de Markdown en un archivo nuevo del expediente. Para recuperar operadores de comparación que llegaron como entidades HTML, ejecuta el comando siguiente con los nombres de entrada y salida de ese intento.
+
+```sh
+python -B scripts/cv.py normalizar-sql empresa-puesto-portal-id recibido.sql intento.sql
+```
+
+El comando crea una copia sin sobrescribir archivos. Restaura los signos de menor y mayor que, incluidas referencias numéricas, fuera de literales, identificadores citados y comentarios de SQLite. No ejecuta SQL. Revisa la diferencia y usa el archivo de salida directamente sobre datos sintéticos en modo de lectura. Ante otra codificación o una ambigüedad que cambie el sentido, pide aclaración.
+
 ## Generación y aprobación local
 
 El generador acepta un único título de nivel 1 al inicio, secciones de nivel 2, subtítulos de nivel 3, párrafos, listas con guion y enlaces Markdown http, https, mailto o tel. Cada línea visible termina con sus fuentes, por ejemplo `- Organicé un taller de lectura. <!-- facts:F001 -->`. Los encabezados convencionales como `## Experiencia` pueden ir solos. Los comentarios no aparecen en el PDF. En este ejemplo, el hecho interno se rechazaría hasta recibir autorización.
@@ -96,10 +108,13 @@ Para crear y verificar un PDF instala Tectonic o pdfLaTeX y usa un entorno de Py
 
 ```sh
 python -m pip install pypdf
+python -B scripts/cv.py recursos
 python -B scripts/cv.py preparar privado/candidaturas/empresa-puesto-portal-id/cv.md
 ```
 
-Puedes elegir `--motor tectonic` o `--motor pdflatex` y ajustar `--max-paginas 2`. Cada ejecución genera una carpeta bajo versiones/. Consulta revision.json para comprobar la compilación, extracción, enlaces y número de páginas. Revisa visualmente todas las páginas y las fuentes. Si algo cambia, genera otra versión.
+`recursos` prueba la plantilla en una carpeta temporal con texto genérico y la opción `--only-cached` de Tectonic. Si Codex indica que la red está bloqueada, `preparar` comprueba esa caché antes de crear una versión. Si faltan recursos, autoriza la ejecución con acceso a descargas en un entorno de confianza o usa `--solo-tex`.
+
+Puedes elegir `--motor tectonic` o `--motor pdflatex` y ajustar `--max-paginas 2`. Cada ejecución genera una carpeta bajo versiones/. Si Tectonic detecta un fallo de descarga, el generador hace hasta dos reintentos en esa misma versión. Cada ejecución del motor tiene un límite de 180 segundos. Consulta `intentos` en revision.json y el registro acumulado en compilacion.log. Si persiste el error, comprueba la red y los permisos de descarga o selecciona pdfLaTeX si está instalado. Consulta revision.json para comprobar la compilación, extracción, enlaces y número de páginas. Revisa visualmente todas las páginas y las fuentes. Si algo cambia, genera otra versión.
 
 Tras mostrarle el PDF a la persona y recibir su aprobación explícita, registra en aprobacion.json de esa versión las huellas completas de revision.json, version (nombre de la carpeta), decision, visual y editorial con el valor aprobado si corresponde, respuesta literal, referencia del mensaje y fecha. Es una constancia de revisión, no una firma de identidad. Sustituye rev-ejemplo por la versión aprobada.
 

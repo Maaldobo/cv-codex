@@ -246,6 +246,43 @@ def release(args):
     print(destination)
 
 
+def session_context(root):
+    """Solo etiquetas de estado. Nunca transmite valores, rutas ni texto de las fuentes."""
+    result = inspect_state(root, all_tasks=True)
+    return {"hookSpecificOutput": {
+        "hookEventName": "SessionStart",
+        "additionalContext": "CV_ESTADO_INICIAL " + json.dumps(result, ensure_ascii=True),
+    }}
+
+
+def start(root, task, use_codex):
+    result = inspect_state(root, task)
+    summary = json.dumps(result, ensure_ascii=True)
+    print(summary, flush=True)
+    if result["estado"] == "revisar":
+        return 2
+    if not use_codex:
+        return 0
+    cli = shutil.which("codex")
+    if not cli:
+        raise ValueError("Codex CLI no está disponible. Usa el resumen anterior en tu conversación.")
+    # El proceso local ya hizo el diagnóstico. Esta consulta no requiere leer el perfil.
+    request = (
+        "CV_ESTADO_INICIAL " + summary + "\n"
+        "Solo orienta el primer paso de esta tarea con el diagnóstico ya calculado. "
+        "Responde en español, indica primero el estado literal. No uses herramientas, "
+        "no leas archivos, no repitas el diagnóstico y no realices búsquedas. "
+        "Si está en blanco, ofrece adjuntar CV, pegar texto o conversar. "
+        "Haz hasta cuatro preguntas, solo por los campos faltantes para esta tarea. "
+        "Si hay una entrada pendiente, pide procesarla primero. Si está listo, "
+        "explica el siguiente paso sin pedir los datos ya presentes."
+    )
+    args = [cli, "exec", "--ephemeral", "--no-subagents", "--sandbox", "read-only",
+            "--skip-git-repo-check", "-"]
+    result = subprocess.run(args, cwd=root, input=request.encode("utf-8"))
+    return result.returncode
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="accion", required=True)
@@ -254,8 +291,13 @@ def main():
     build.add_argument("--solo-tex", action="store_true")
     build.add_argument("--motor", choices=["tectonic", "pdflatex"])
     state = commands.add_parser("estado", help="Diagnóstico sin datos personales")
-    state.add_argument("--json", action="store_true")
-    state.add_argument("--tarea", choices=["perfil", "buscar", "comparar", "cv"], default="perfil")
+    mode = state.add_mutually_exclusive_group()
+    mode.add_argument("--json", action="store_true")
+    mode.add_argument("--sesion", action="store_true", help="Contexto inicial de solo lectura")
+    start_cmd = commands.add_parser("iniciar", help="Diagnóstico previo a una sesión restringida")
+    start_cmd.add_argument("--codex", action="store_true", help="Solicitar orientación a Codex CLI")
+    for cmd in (state, start_cmd):
+        cmd.add_argument("--tarea", choices=["perfil", "buscar", "comparar", "cv"], default="perfil")
     for action in ("expediente", "revisar"):
         command = commands.add_parser(action)
         command.add_argument("id", help="empresa-puesto-portal-id en minúsculas")
@@ -264,7 +306,12 @@ def main():
     publish.add_argument("version", type=Path)
     args = parser.parse_args()
     try:
+        if args.accion == "iniciar":
+            return start(ROOT, args.tarea, args.codex)
         if args.accion == "estado":
+            if args.sesion:
+                print(json.dumps(session_context(ROOT), ensure_ascii=True))
+                return 0
             result = inspect_state(ROOT, args.tarea)
             print(json.dumps(result, ensure_ascii=False, indent=None if args.json else 2))
             if result["estado"] == "revisar":

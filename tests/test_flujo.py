@@ -1,4 +1,8 @@
+import io
 import json
+import subprocess
+from contextlib import redirect_stdout
+from unittest.mock import patch
 import os
 import sys
 import tempfile
@@ -6,6 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import cv
 from perfil import audit_case, inspect_state, safe, scaffold
 
 
@@ -119,3 +124,55 @@ class FlowTest(unittest.TestCase):
         os.link(p, self.root / "duplicado")
         with self.assertRaises(ValueError):
             safe(self.root, p)
+
+    def test_read_denied_is_never_blank(self):
+        with patch("perfil.present", side_effect=PermissionError):
+            self.assertEqual(inspect_state(self.root)["estado"], "revisar")
+
+    def test_initial_snapshot_has_no_personal_fields(self):
+        self.save(self.prefs, {"puestos": ["dato que no debe aparecer"]})
+        hook = cv.session_context(self.root)["hookSpecificOutput"]
+        self.assertEqual(hook["hookEventName"], "SessionStart")
+        self.assertNotIn("dato que no debe aparecer", hook["additionalContext"])
+        initial = json.loads(hook["additionalContext"].split(" ", 1)[1])
+        self.assertEqual(initial["estado"], "con_datos")
+        self.assertEqual(initial["faltan_por_tarea"]["buscar"], ["zona"])
+
+    def test_invalid_input_stops_before_external_call(self):
+        self.save(self.prefs, {"version": -1})
+        with patch("cv.subprocess.run") as call, redirect_stdout(io.StringIO()):
+            self.assertEqual(cv.start(self.root, "buscar", True), 2)
+            call.assert_not_called()
+
+    def test_preflight_sends_only_labels_to_read_only_cli(self):
+        self.save(self.prefs, {"zona": "lugar de prueba"})
+        with patch("cv.shutil.which", return_value="codex"), patch("cv.subprocess.run") as call:
+            call.return_value.returncode = 0
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(cv.start(self.root, "buscar", True), 0)
+            args = call.call_args.args[0]
+            self.assertEqual(args[args.index("--sandbox") + 1], "read-only")
+            self.assertIn("--ephemeral", args)
+            message = call.call_args.kwargs["input"].decode()
+            self.assertIn('"faltan": ["puestos"]', message)
+            self.assertNotIn("lugar de prueba", message)
+
+    def test_session_command_from_subdirectory(self):
+        project = Path(__file__).resolve().parents[1]
+        hook = json.loads((project / ".codex/hooks.json").read_text(encoding="utf-8"))
+        handler = hook["hooks"]["SessionStart"][0]["hooks"][0]
+        for option in ("command", "commandWindows"):
+            code = handler[option].split(' -c "', 1)[1].removesuffix('"')
+            self.assertEqual(code, handler["command"].split(' -c "', 1)[1].removesuffix('"'))
+        # Una copia de prueba aislada evita tocar el perfil de quien ejecuta la suite.
+        if not cv.shutil.which("git"):
+            self.skipTest("Requiere Git")
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        for name in ("cv.py", "perfil.py"):
+            cv.shutil.copyfile(project / "scripts" / name, scripts / name)
+        output = subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=scripts)
+        context = json.loads(output)["hookSpecificOutput"]["additionalContext"]
+        self.assertIn('"estado": "en_blanco"', context)
+        self.assertFalse((self.root / "privado").exists())

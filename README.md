@@ -22,6 +22,18 @@ Convierte tu experiencia en criterios de búsqueda, compara vacantes y prepara u
 
 La revisión del perfil comienza cuando envías tu primera petición relacionada con empleo. Si solo quieres entender una oferta, puedes hacerlo sin crear un perfil. Si el sitio exige iniciar sesión o el documento resulta ilegible, puedes pegar el texto relevante.
 
+## Diagnóstico al inicio
+
+En un clon Git, el [hook de inicio](.codex/hooks.json) consulta el perfil al abrir o reanudar una sesión local de Codex. Requiere Git y Python 3.10 o posterior. En Codex CLI revisa el comando en `/hooks` y decide si confías en él y en el proyecto. Hasta entonces Codex puede omitirlo. [Cómo funcionan los hooks de Codex](https://learn.chatgpt.com/docs/hooks).
+
+Si descargaste el ZIP o tu sesión no puede ejecutar comandos, desde la raíz puedes obtener una primera orientación con una sola orden. Requiere Codex CLI con sesión iniciada.
+
+```sh
+python -B scripts/cv.py iniciar --tarea buscar --codex
+```
+
+La orden calcula el diagnóstico localmente y pasa a una consulta de solo lectura las etiquetas de estado y los campos que faltan. Para continuar, responde en tu conversación de trabajo. Sin `--codex` solo imprime el resumen local para compartirlo si quieres. Si hay un problema de lectura se detiene con `revisar` sin iniciar Codex. Consulta la [guía](GUIA_CV.md) para más opciones.
+
 ## Qué te preguntará Codex
 
 Si aún no hay información, Codex te ofrecerá aportar un CV o contar tu experiencia. Leerá primero lo que ya compartiste. Según tu objetivo, podrá preguntarte lo siguiente en tandas de hasta cuatro preguntas.

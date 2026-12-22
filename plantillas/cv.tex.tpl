@@ -9,6 +9,7 @@
   \input{glyphtounicode}
   \pdfgentounicode=1
 \fi
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage{xcolor}
 \usepackage[unicode,hidelinks]{hyperref}
 \definecolor{tinta}{HTML}{204556}

@@ -1,5 +1,7 @@
 # Solo se admiten rutas revisadas.
 *
+!/.codex/
+!/.codex/hooks.json
 !/.agents/
 !/.agents/skills/
 !/.agents/skills/cv-ats-human-audit/

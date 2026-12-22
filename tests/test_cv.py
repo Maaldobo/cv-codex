@@ -23,6 +23,7 @@ class CVTest(unittest.TestCase):
         self.addCleanup(root_mock.stop)
         self.source = self.folder / "cv.md"
         self.source.write_text("# Nombre de prueba <!-- facts:F001 -->\n## Proyectos\n"
+                               "### Feria de prueba <!-- facts:F002 -->\n"
                                "Integración de C# y APIs para todo México al 25%. <!-- facts:F002 -->\n"
                                "[Portafolio](https://example.org/ruta_uno?x=1&y=2#caso) <!-- facts:F001 -->\n",
                                encoding="utf-8")

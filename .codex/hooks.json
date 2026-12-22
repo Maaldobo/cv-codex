@@ -1,0 +1,19 @@
+{
+  "description": "Diagnóstico local del perfil al abrir un clon de CV Codex. Solo emite etiquetas de estado.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|resume|clear|compact|fork)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -B -c \"import pathlib, subprocess, sys; root = pathlib.Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], encoding='utf-8').strip()); sys.exit(subprocess.call([sys.executable, '-B', str(root / 'scripts' / 'cv.py'), 'estado', '--sesion']))\"",
+            "commandWindows": "python -I -B -c \"import pathlib, subprocess, sys; root = pathlib.Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], encoding='utf-8').strip()); sys.exit(subprocess.call([sys.executable, '-B', str(root / 'scripts' / 'cv.py'), 'estado', '--sesion']))\"",
+            "timeout": 10,
+            "statusMessage": "Comprobando el estado del perfil local"
+          }
+        ]
+      }
+    ]
+  }
+}

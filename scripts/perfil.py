@@ -68,9 +68,18 @@ def unique(pairs):
     return result
 
 
+def present(path):
+    """Solo la ausencia real es un perfil vacío, incluso en Python 3.14."""
+    try:
+        path.stat()
+    except FileNotFoundError:
+        return False
+    return True
+
+
 def load_object(root, path):
     safe(root, path)
-    if not path.exists():
+    if not present(path):
         return {}
     data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
     if not isinstance(data, dict):
@@ -78,14 +87,14 @@ def load_object(root, path):
     return data
 
 
-def inspect_state(root, task="perfil"):
+def inspect_state(root, task="perfil", *, all_tasks=False):
     home = root / "privado"
     folder = home / "perfil"
     source = home / "entradas"
     issue = "perfil"
     try:
         safe(root, folder)
-        if folder.exists() and any(p.name not in {"preferencias.json", "evidencia.json",
+        if present(folder) and any(p.name not in {"preferencias.json", "evidencia.json",
                 "respuestas.md"} for p in folder.iterdir()):
             raise ValueError("Perfil adicional o archivo sin identificar")
         issue = "preferencias"
@@ -119,12 +128,12 @@ def inspect_state(root, task="perfil"):
             allowed(key, set())
         issue = "respuestas"
         answers = safe(root, folder / "respuestas.md")
-        answered = answers.exists() and any(filled(line) for line in
+        answered = present(answers) and any(filled(line) for line in
             answers.read_text(encoding="utf-8-sig").splitlines() if not line.lstrip().startswith("#"))
         issue = "entradas"
         safe(root, source)
         pending = []
-        if source.exists():
+        if present(source):
             for item in source.iterdir():
                 safe(root, item)
                 if item.name == "procesadas" and item.is_dir():
@@ -154,6 +163,9 @@ def inspect_state(root, task="perfil"):
             state = "en_blanco"
         else:
             state = "listo" if task in ready else "parcial"
+        if all_tasks:
+            return {"estado": "con_datos" if state in {"listo", "parcial"} else state,
+                    "disponible": ready, "faltan_por_tarea": missing}
         return {"estado": state, "tarea": task, "disponible": ready, "faltan": missing[task]}
     except (OSError, ValueError, TypeError, RecursionError):
         return {"estado": "revisar", "area": issue, "disponible": []}

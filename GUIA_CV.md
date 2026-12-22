@@ -23,6 +23,21 @@ El diagnóstico es de solo lectura. Sin Python, revisa las mismas rutas y criter
 
 La tarea perfil permite orientar con intereses, habilidades o antecedentes. Para buscar hacen falta puestos y zona, incluso «sin restricción». Para comparar se necesitan antecedentes pertinentes. Para cv se necesitan hechos profesionales autorizados. El diagnóstico evalúa el perfil, no comprueba si ya hay una vacante o una versión lista para compartir. El contenido y las posibles identidades distintas requieren revisión humana.
 
+### Inicio automático y sesiones restringidas
+
+En un clon de confianza, [SessionStart](https://learn.chatgpt.com/docs/hooks) invoca `estado --sesion` desde la raíz Git. Revisa `.codex/hooks.json` y los scripts antes de confiar en el hook con `/hooks`. Usa python en Windows y python3 en otros sistemas. Si se omite, se conserva el diagnóstico por petición de AGENTS.md. No necesitas cambiar permisos globales. Al actualizar archivos durante la sesión, vuelve a consultar el estado antes de usarlos.
+
+El resumen inicial cubre las cuatro tareas en una sola lectura. El estado con_datos se interpreta como listo para las acciones en disponible y parcial para las demás. Una entrada pendiente se procesa primero. Los valores personales y nombres de archivo no forman parte del resumen. Un error de lectura da revisar. Una sesión que no puede comprobar nada debe decir «estado sin verificar».
+
+Para una descarga ZIP o una sesión sin ejecución de comandos, ejecuta desde una terminal en la raíz una de estas dos variantes.
+
+```sh
+python -B scripts/cv.py iniciar --tarea buscar
+python -B scripts/cv.py iniciar --tarea buscar --codex
+```
+
+La primera opción solo muestra el estado. La segunda usa [Codex CLI en modo no interactivo](https://learn.chatgpt.com/docs/non-interactive-mode) y requiere acceso al servicio. La consulta recibe por entrada estándar instrucciones fijas y el diagnóstico sin valores privados. Esta orientación es de un solo turno, no guarda el perfil ni realiza la búsqueda. Continúa en el proyecto con la respuesta y tus criterios. Usa la misma opción para perfil, comparar o cv. Si falla Codex, el diagnóstico impreso sigue disponible. Si el perfil requiere revisión, el comando devuelve 2 antes de contactar a Codex.
+
 ### Archivos privados
 
 Crea archivos UTF-8 solo cuando tengas datos para ellos. No copies los ejemplos como perfil real.

@@ -7,7 +7,7 @@
   ".agents/skills/cv-latex-release/SKILL.md": "edbae634bf90134621bbaae1a5aa22adb6e3bf247cf3fb5f80b315e06d4bad5c",
   ".agents/skills/cv-targeted-md/SKILL.md": "f9e25292dedff582ce0797a83d039acd2fb8cb3f53a06e9585ef6aa668c28cd9",
   ".codex/config.toml": "49bc945453f9eb7f9299c43d180320d29268a499c431163be152f0b168df57b8",
-  ".codex/hooks.json": "8d531e9c2f58d4c7782c1f3d27ed354531b7f1c7e7f14e27cc0db859eddf0646",
+  ".codex/hooks.json": "8504e15da48f049bc58e5e9f3a70c3bf3361f94a5a374ac28d372a83c9e66de0",
   ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
   ".gitignore": "8dd22a87ce8b5d8b26e23afdb07b5f54a1f1f0cb8e444ecef790c624d843cc44",
   "AGENTS.md": "6854d644c40133da0d310ae380434eb9499ded4703be55dfc9ea97f2c5f21525",
@@ -19,6 +19,6 @@
   "scripts/perfil.py": "05a27aa3597d00211696a490286f79dcae40822c903522cd57eccf156c0d74a8",
   "scripts/privacidad.py": "7cdd02d8ad4eb9f687d8403e699b4c4d11331d10a681b26af42339cf1663a05f",
   "tests/test_cv.py": "8705f0354c6dc347ba2f9285d8271478548351c3e4ec2a32f1e5bb5a0272f4f7",
-  "tests/test_flujo.py": "b0a355044a4ffb2281b45bf4ccd146f14a1546bbb9a4c9a5c728f1fd5c1350d3",
+  "tests/test_flujo.py": "e3f677cb88efe82d79e4c8a0c613a334af87b3fc217262e1effff22f4fe03f21",
   "tests/test_privacidad.py": "a8df80493d113f17e581c6574b267689112981bc7ecd0d1ae423ee6c7d58859a"
 }

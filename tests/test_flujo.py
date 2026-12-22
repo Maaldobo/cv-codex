@@ -18,7 +18,8 @@ class FlowTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name).resolve()
+        self.original_root = Path(tmp.name)
+        self.root = self.original_root.resolve()
         self.profile = self.root / "privado" / "perfil"
         self.prefs = self.profile / "preferencias.json"
         self.source = self.root / "privado" / "entradas"
@@ -179,7 +180,8 @@ class FlowTest(unittest.TestCase):
                               capture_output=True, text=True, timeout=10)
 
     def test_session_without_git_from_root_and_subdirectory(self):
-        for folder in (self.root, self.root / "carpeta con espacios" / "sub"):
+        # Windows puede entregar TEMP mediante un alias corto de la ruta real.
+        for folder in (self.original_root, self.root, self.root / "carpeta con espacios" / "sub"):
             with self.subTest(folder=folder):
                 res = self.run_session(folder)
                 self.assertEqual(res.returncode, 0, res.stderr)

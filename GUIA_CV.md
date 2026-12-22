@@ -1,0 +1,102 @@
+# Guía de uso y comandos
+
+Abre la raíz en Codex y escribe qué quieres lograr. Por ejemplo, «Quiero buscar empleo en atención al cliente. Tengo experiencia organizando eventos y quiero trabajar a distancia». Codex puede empezar con esa información. Las instrucciones siguientes describen el formato que usan las skills y cómo comprobarlo por tu cuenta.
+
+## Estado del perfil
+
+Desde la raíz usa Python 3.10 o posterior. En algunos equipos el comando se llama python3 o py.
+
+```sh
+python -B scripts/cv.py estado --json
+python -B scripts/cv.py estado --json --tarea buscar
+```
+
+El diagnóstico es de solo lectura. Sin Python, revisa las mismas rutas y criterios. Elige una copia de la carpeta por persona. Antes de guardar datos compartidos en el chat confirma lo que se conservará. No busques documentos personales fuera del material aportado.
+
+| Resultado | Acción |
+|---|---|
+| en_blanco | Sin datos útiles, incluso con objetos vacíos. Ofrecer un CV o una conversación breve. |
+| pendiente_de_leer | Hay un documento nuevo en privado/entradas/. Procesarlo antes de preguntar. Las fuentes ya incorporadas van en la subcarpeta procesadas/. |
+| parcial | Continuar sin repetir respuestas. Respetar omisiones. |
+| listo | El perfil contiene mínimos para la tarea. Validar el significado y los permisos antes de usarlo. |
+| revisar | El comando devuelve código 2. Preservar los archivos y aclarar el problema indicado. Varias entradas requieren seleccionar la correcta. |
+
+La tarea perfil permite orientar con intereses, habilidades o antecedentes. Para buscar hacen falta puestos y zona, incluso «sin restricción». Para comparar se necesitan antecedentes pertinentes. Para cv se necesitan hechos profesionales autorizados. El diagnóstico evalúa el perfil, no comprueba si ya hay una vacante o una versión lista para compartir. El contenido y las posibles identidades distintas requieren revisión humana.
+
+### Archivos privados
+
+Crea archivos UTF-8 solo cuando tengas datos para ellos. No copies los ejemplos como perfil real.
+
+- `privado/perfil/preferencias.json` es un objeto con version numérica 1 y campos opcionales de texto o listas de textos. Se admiten puestos, zona, modalidad, idiomas, indispensables, deseables, omitir, intereses, habilidades, alternativas e idioma_cv. Ejemplo ficticio de formato breve, `{"version":1,"puestos":["ventas"],"zona":"remoto"}`.
+- `privado/perfil/respuestas.md` recoge aclaraciones y correcciones fechadas. Mantén las decisiones previas y sustituye su efecto al actualizar el hecho correspondiente. No guardes datos que la persona haya pedido descartar.
+- `privado/perfil/evidencia.json` es un objeto indexado por F001, F002 y sucesivos. Cada hecho tiene texto, fuente exacta, procedencia, fecha de referencia, confirmacion (descripción de lo confirmado), estado, uso y tipo. Marca datos personales con tipo identidad o contacto. Distingue cargo, formación, habilidad, proyecto y logro según corresponda.
+
+Ejemplo ficticio de estructura, excluido del perfil activo
+
+```json
+{
+  "F001": {
+    "texto": "Organicé un taller de lectura",
+    "fuente": "Respuesta sobre voluntariado",
+    "procedencia": "declaración personal",
+    "fecha": "2026-01-01",
+    "confirmacion": "La persona confirmó la actividad",
+    "estado": "confirmado",
+    "uso": "interno",
+    "tipo": "proyecto"
+  }
+}
+```
+
+Usa interno por defecto. Solo los hechos autorizados con uso cv y estado confirmado, documentado o derivado son aptos para generar el documento. Un derivado requiere bases (lista de F válidos) y calculo (fórmula, periodo y alcance). Los estados pendiente, conflicto y descartado quedan fuera. La fecha de la fuente no establece antigüedad. No uses datos de contacto como prueba de experiencia.
+
+## Una carpeta por candidatura
+
+```sh
+python -B scripts/cv.py expediente empresa-puesto-portal-id
+python -B scripts/cv.py revisar empresa-puesto-portal-id
+```
+
+Sustituye el identificador por uno en minúsculas con guiones. Incluye el portal y el ID del anuncio. Si falta ID, usa una referencia estable y conserva la URL en la ficha. El primer comando crea cuatro archivos de trabajo sin sobrescribir los existentes en `privado/candidaturas/empresa-puesto-portal-id/`. El segundo fallará hasta que se completen. Conserva los títulos de segundo nivel y relaciona cada archivo con al menos un requisito R01, R02… de la sección Requisitos. El control detecta secciones vacías y referencias desconocidas. Revisa manualmente la precisión de las relaciones.
+
+| Archivo | Contenido |
+|---|---|
+| vacante.md | Origen, fecha, condiciones, requisitos R y cobertura según evidencia F. |
+| revision.md | Brechas, fuentes, decisiones editoriales y problemas detectados. |
+| entrevistas.md | Presentación, selección, historias STAR, preguntas del puesto y preguntas propias. |
+| pruebas.md | Caso original, variante difícil, tiempo, entregable, rúbrica sobre 100, solución y práctica de mejora. |
+| cv.md | Lo redacta Codex para esa oferta cuando hay material suficiente. No se crea vacío. |
+
+## Generación y aprobación local
+
+El generador acepta un único título de nivel 1 al inicio, secciones de nivel 2, subtítulos de nivel 3, párrafos, listas con guion y enlaces Markdown http, https, mailto o tel. Cada línea visible termina con sus fuentes, por ejemplo `- Organicé un taller de lectura. <!-- facts:F001 -->`. Los encabezados convencionales como `## Experiencia` pueden ir solos. Los comentarios no aparecen en el PDF. En este ejemplo, el hecho interno se rechazaría hasta recibir autorización.
+
+```sh
+python -B scripts/cv.py preparar privado/candidaturas/empresa-puesto-portal-id/cv.md --solo-tex
+```
+
+Para crear y verificar un PDF instala Tectonic o pdfLaTeX y usa un entorno de Python con pypdf. El motor puede descargar recursos tipográficos. Elige herramientas de confianza y revisa los archivos antes de compilar.
+
+```sh
+python -m pip install pypdf
+python -B scripts/cv.py preparar privado/candidaturas/empresa-puesto-portal-id/cv.md
+```
+
+Puedes elegir `--motor tectonic` o `--motor pdflatex` y ajustar `--max-paginas 2`. Cada ejecución genera una carpeta bajo versiones/. Consulta revision.json para comprobar la compilación, extracción, enlaces y número de páginas. Revisa visualmente todas las páginas y las fuentes. Si algo cambia, genera otra versión.
+
+Tras mostrarle el PDF a la persona y recibir su aprobación explícita, registra en aprobacion.json de esa versión las huellas completas de revision.json, version (nombre de la carpeta), decision, visual y editorial con el valor aprobado si corresponde, respuesta literal, referencia del mensaje y fecha. Es una constancia de revisión, no una firma de identidad. Sustituye rev-ejemplo por la versión aprobada.
+
+```sh
+python -B scripts/cv.py entregar privado/candidaturas/empresa-puesto-portal-id/versiones/rev-ejemplo
+```
+
+La entrega local contiene solo el PDF y el archivo TeX. No publiques esta carpeta ni los informes. El registro de postulaciones requiere confirmación separada.
+
+## Pruebas y publicación del código
+
+```sh
+python -B -m unittest discover -s tests -v
+python -B scripts/privacidad.py
+```
+
+Las pruebas utilizan carpetas temporales y datos ficticios. La prueba de PDF requiere Tectonic y pypdf. El verificador de publicación opera sobre un clon Git. Compara el índice con el manifiesto, comprueba contenido y detecta archivos adicionales en el índice. Para preparar una actualización revisa cada cambio manualmente, actualiza las huellas con `python -B scripts/privacidad.py --actualizar` en una copia limpia y agrega solo las rutas revisadas al índice. Repite el control antes de publicar. Los detectores automáticos no reconocen todos los datos personales. Revisa también historial, mensajes, autor y correo. Nunca uses una carpeta con perfiles reales para publicar distribuciones.

@@ -1,0 +1,22 @@
+{
+  ".agents/skills/cv-ats-human-audit/SKILL.md": "d8249a41b471c935c25b121df0b597c001240ed5095fbb6e9ef7988fd1cf563f",
+  ".agents/skills/cv-gap-interview/SKILL.md": "1ec3dd97d4ce54ff9ba8e77e7f5cb24fe0e3ffe6422ab9c81a32d133676abc03",
+  ".agents/skills/cv-intake-evidence/SKILL.md": "f0a93a01667cef0de8d322ef30e14b9ed6f1fcc2b222df7610bea00422f3d0ef",
+  ".agents/skills/cv-interview-prep/SKILL.md": "87019e2f95eb1b0644beb30472d54ff25f540f96810133490e82a213b00bd5ee",
+  ".agents/skills/cv-job-research/SKILL.md": "1e907ee360d25e2b82028861dba779a7dc4ce7444ea5c4fe1d15fd40c4865cb9",
+  ".agents/skills/cv-latex-release/SKILL.md": "edbae634bf90134621bbaae1a5aa22adb6e3bf247cf3fb5f80b315e06d4bad5c",
+  ".agents/skills/cv-targeted-md/SKILL.md": "f9e25292dedff582ce0797a83d039acd2fb8cb3f53a06e9585ef6aa668c28cd9",
+  ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+  ".gitignore": "34f9131e546656048b63e67612913bcfbdb5368cd7b898b50ba5f833f05cf544",
+  "AGENTS.md": "2949997a1a1614d6a54f84c17c041ada6c050de22e6b6a4c003a52d3c5c72abe",
+  "GUIA_CV.md": "d7f46270ad292d58e744f0abcb8ecab091026e86fdc478352e97babcff71f4e0",
+  "LICENSE": "b70575de4a8d4e42764ed2996d8e1a84f0f8750833c6c77d41a66ce0b57716eb",
+  "README.md": "b9f7eaa0b669f040126d2a229709ad4b3fb51e215120e94d9bedd607b638c083",
+  "plantillas/cv.tex.tpl": "15a3a1b4b615d6521172fe33eca396327da79dc8a1a8abc5e4f12df420edf63d",
+  "scripts/cv.py": "be361a7b5de58552eaf9c90a1faa06a0effb00fd89065274e925e3356577723f",
+  "scripts/perfil.py": "2252c83ef3e7002b47f8550a2ca726709d2293fb12a2b30ec506a51e337b7f6b",
+  "scripts/privacidad.py": "e287fbdeac9b8c7a9703f44ba312922d054d536d5e85956d1ccdc7a8860a66c3",
+  "tests/test_cv.py": "68c86fefccb60bd47cee17f4faf2c535f89ca1092ba2ddaa30f9702e81465d5a",
+  "tests/test_flujo.py": "16cd76debbc7b84fa7b89d5a36f4d3098798db5b2ccf07493abcaa590a4e49e0",
+  "tests/test_privacidad.py": "a8df80493d113f17e581c6574b267689112981bc7ecd0d1ae423ee6c7d58859a"
+}

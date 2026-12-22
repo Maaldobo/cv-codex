@@ -1,0 +1,95 @@
+# Busca trabajo con Codex
+
+Convierte tu experiencia en criterios de búsqueda, compara vacantes y prepara un CV específico para cada puesto. Puedes empezar con un CV anterior, una descripción de lo que sabes hacer o una oferta que te interese.
+
+## Empieza con una frase
+
+1. Descarga el ZIP y descomprímelo o clona el repositorio. Conserva la carpeta oculta `.agents/`.
+2. Abre en Codex la carpeta que contiene `AGENTS.md` y este README. Inicia una conversación desde esa carpeta.
+3. Elige una de estas formas de empezar.
+
+**Ya tengo un CV**
+
+> Adjunto mi CV. Identifica qué puestos encajan con mi experiencia. Antes de buscar, pregúntame solo lo que te falte para definir mis filtros.
+
+**Busco mi primer empleo**
+
+> Quiero encontrar mi primer trabajo. Ayúdame a identificar habilidades a partir de mis estudios, prácticas, proyectos o voluntariado.
+
+**Tengo una vacante en mente**
+
+> Analiza esta oferta y dime cuáles son los requisitos indispensables. Después compárala con mi perfil y prepara un borrador. Aquí está el anuncio…
+
+La revisión del perfil comienza cuando envías tu primera petición relacionada con empleo. Si solo quieres entender una oferta, puedes hacerlo sin crear un perfil. Si el sitio exige iniciar sesión o el documento resulta ilegible, puedes pegar el texto relevante.
+
+## Qué te preguntará Codex
+
+Si aún no hay información, Codex te ofrecerá aportar un CV o contar tu experiencia. Leerá primero lo que ya compartiste. Según tu objetivo, podrá preguntarte lo siguiente en tandas de hasta cuatro preguntas.
+
+- ¿Qué tipo de trabajo buscas? Si aún no lo sabes, ¿qué actividades te gustaría realizar?
+- ¿Desde qué lugares puedes trabajar y qué modalidades aceptarías?
+- ¿Qué hiciste personalmente en un empleo, proyecto o actividad y qué resultado observaste?
+- ¿Qué condiciones son indispensables y qué prefieres omitir del CV?
+
+Puedes responder «no lo sé», «no lo medí» o «prefiero omitirlo». Puedes volver otro día y pedir «continúa con mi perfil». El nombre y el contacto pueden esperar hasta que quieras una versión para compartir.
+
+## De la búsqueda a la entrevista
+
+| Para qué | Qué puedes pedir | Qué recibirás |
+|---|---|---|
+| Explorar opciones | «Sugiere tres puestos y explica qué parte de mi experiencia encaja». | Posibles puestos y preguntas para afinar la búsqueda. |
+| Buscar ofertas | «Busca vacantes con mis filtros. Separa las coincidencias directas de las opciones donde puedo aprovechar otras habilidades». | Enlaces, fecha de consulta, condiciones conocidas, coincidencias y brechas. |
+| Elegir | «Compara estas dos ofertas. Dime qué requisitos no puedo acreditar todavía». | Una comparación sustentada en tus antecedentes y los anuncios. |
+| Adaptar el CV | «Prepara mi CV para la segunda oferta en el idioma del anuncio». | Borrador, fuentes de cada afirmación y observaciones de revisión. |
+| Practicar | «Hazme una entrevista para este puesto, una pregunta por turno». | Entrevista de selección, preguntas del puesto y prueba práctica con rúbrica. |
+| Dar seguimiento | «Ya me postulé a esta oferta. Registra el envío». | Una entrada privada de seguimiento vinculada a la oferta. |
+
+La búsqueda en vivo depende del acceso web disponible. Si una oferta no se puede verificar, se indica qué falta. Preparar o aprobar el CV no envía una solicitud ni registra una postulación.
+
+## Prepara una entrevista y una prueba
+
+> Prepara mi candidatura para esta oferta. Después hazme una entrevista y dame una prueba de 30 minutos. Reserva la solución hasta que entregue mi intento.
+
+Cada candidatura tiene una guía de entrevista y una prueba del puesto. Para atención al cliente podrías practicar una respuesta a una reclamación. Para análisis de datos podrías detectar discrepancias en una tabla ficticia. Consulta `pruebas.md` después del simulacro si prefieres evitar la solución. Son ejercicios de práctica, no exámenes oficiales de la empresa.
+
+## Qué personaliza el proyecto
+
+[`AGENTS.md`](https://learn.chatgpt.com/docs/agent-configuration/agents-md) reúne las reglas que Codex debe seguir en el proyecto. Las [skills](https://learn.chatgpt.com/docs/build-skills) de `.agents/skills/` contienen los procedimientos para cada tarea. Puedes pedirlos en lenguaje cotidiano.
+
+| Personalización | Función |
+|---|---|
+| `cv-intake-evidence` | Detecta un perfil en blanco, incorpora tu CV o tus respuestas y registra la fuente de cada dato. |
+| `cv-job-research` | Aplica tus filtros, busca ofertas, evita duplicados y extrae los requisitos de cada anuncio. |
+| `cv-gap-interview` | Recupera respuestas previas y pregunta por los datos que pueden cambiar una decisión. |
+| `cv-targeted-md` | Redacta una versión en Markdown con hechos que permitiste incluir. |
+| `cv-ats-human-audit` | Contrasta las afirmaciones con sus fuentes y revisa claridad, lectura y pertinencia. |
+| `cv-latex-release` | Genera una vista previa, comprueba el PDF y prepara la entrega local tras tu aprobación de esa versión. |
+| `cv-interview-prep` | Prepara entrevistas de selección y ejercicios del puesto. Identifica los ejemplos hipotéticos. |
+
+**Para cambiar tus preferencias**, díselo a Codex. Por ejemplo, «prioriza trabajos presenciales en mi ciudad y deja de usar mi teléfono en los CV». Pídele que identifique qué versiones anteriores necesitan revisión. Guarda estas decisiones en tu perfil privado. Las reglas compartidas en `AGENTS.md` y las skills deben seguir sirviendo a cualquier persona.
+
+## Dónde quedan tus datos
+
+La carpeta `privado/` se crea al empezar a guardar información y queda excluida de Git. Usa una copia del proyecto por persona. Guarda ahí cualquier archivo que decidas copiar al proyecto.
+
+| Ruta local | Contenido |
+|---|---|
+| `privado/entradas/` | CV y fuentes que decidas conservar. |
+| `privado/perfil/` | Preferencias, respuestas y hechos con su fuente y permiso de uso. |
+| `privado/busquedas/` | Resultados y comparaciones. |
+| `privado/candidaturas/` | Por oferta, ficha, CV, revisión, `entrevistas.md`, `pruebas.md` y versiones. |
+| `privado/POSTULACIONES.md` | Envíos confirmados y cambios de estado. |
+
+Un dato marcado como `interno` queda fuera del CV. La exclusión de Git no cifra archivos ni impide que se compartan por otros canales. Revisa qué documentos compartes con Codex y qué carpetas sincronizas. Para buscar en la web usa el puesto, habilidades generales y zona de búsqueda. Evita incluir tu identidad, datos de contacto, documentos privados o contraseñas en consultas públicas.
+
+## Herramientas y revisión
+
+- Para conversar y preparar borradores en Markdown basta con Codex y acceso al proyecto. Puedes pegar el anuncio si no hay navegación disponible.
+- Para ejecutar el verificador de perfil y el generador se requiere Python 3.10 o posterior. Puedes pedir a Codex que compruebe qué herramientas tienes disponibles.
+- Para compilar y comprobar el PDF se necesitan Tectonic o pdfLaTeX y el paquete de Python `pypdf`. Sin compilador puedes conservar el Markdown y generar solo el archivo LaTeX.
+
+Antes de compartir un PDF, revisa el contacto, las fechas, los enlaces y todas las páginas. Las pruebas de lectura comprueban el documento generado. Cada sistema de selección puede interpretarlo de forma distinta.
+
+**Si algo falla**, pide «revisa el estado de mi perfil sin modificarlo». Si hay datos incompletos, continúa desde lo guardado. Si hay un archivo dañado o dos perfiles mezclados, conserva los originales y aclara cuál usar antes de seguir.
+
+Consulta la [guía de uso y comandos](GUIA_CV.md) para configurar herramientas, verificar el perfil o contribuir. [Licencia MIT](LICENSE).

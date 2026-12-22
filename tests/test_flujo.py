@@ -157,22 +157,53 @@ class FlowTest(unittest.TestCase):
             self.assertIn('"faltan": ["puestos"]', message)
             self.assertNotIn("lugar de prueba", message)
 
-    def test_session_command_from_subdirectory(self):
+    def run_session(self, folder, *, tamper=False, identity=None):
         project = Path(__file__).resolve().parents[1]
-        hook = json.loads((project / ".codex/hooks.json").read_text(encoding="utf-8"))
+        hooks = self.root / ".codex" / "hooks.json"
+        hooks.parent.mkdir(exist_ok=True)
+        cv.shutil.copyfile(project / ".codex/hooks.json", hooks)
+        (self.root / "scripts").mkdir(exist_ok=True)
+        entry = self.root / "scripts/perfil.py"
+        cv.shutil.copyfile(project / "scripts/perfil.py", entry)
+        if tamper:
+            entry.write_bytes(entry.read_bytes() + b"# cambio sin revisar")
+        hook = json.loads(hooks.read_text(encoding="utf-8"))
         handler = hook["hooks"]["SessionStart"][0]["hooks"][0]
-        for option in ("command", "commandWindows"):
-            code = handler[option].split(' -c "', 1)[1].removesuffix('"')
-            self.assertEqual(code, handler["command"].split(' -c "', 1)[1].removesuffix('"'))
-        # Una copia de prueba aislada evita tocar el perfil de quien ejecuta la suite.
-        if not cv.shutil.which("git"):
-            self.skipTest("Requiere Git")
-        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
-        scripts = self.root / "scripts"
-        scripts.mkdir()
-        for name in ("cv.py", "perfil.py"):
-            cv.shutil.copyfile(project / "scripts" / name, scripts / name)
-        output = subprocess.check_output([sys.executable, "-I", "-B", "-c", code], cwd=scripts)
-        context = json.loads(output)["hookSpecificOutput"]["additionalContext"]
-        self.assertIn('"estado": "en_blanco"', context)
+        code = handler["command"].split(' -c "', 1)[1].removesuffix('"')
+        self.assertEqual(handler["commandWindows"], 'python -I -B -c "' + code + '"')
+        self.assertNotIn("git", code.lower())
+        folder.mkdir(parents=True, exist_ok=True)
+        # Intérprete conocido, sin Git u otras herramientas en PATH.
+        return subprocess.run([sys.executable, "-I", "-B", "-c", code],
+                              cwd=folder, env={**os.environ, **(identity or {}), "PATH": ""},
+                              capture_output=True, text=True, timeout=10)
+
+    def test_session_without_git_from_root_and_subdirectory(self):
+        for folder in (self.root, self.root / "carpeta con espacios" / "sub"):
+            with self.subTest(folder=folder):
+                res = self.run_session(folder)
+                self.assertEqual(res.returncode, 0, res.stderr)
+                self.assertEqual(json.loads(res.stdout), cv.session_context(self.root))
+                self.assertIn("en_blanco", res.stdout)
         self.assertFalse((self.root / "privado").exists())
+        self.assertFalse((self.root / ".git").exists())
+
+    def test_session_ignores_environment_identity(self):
+        marker = "PRUEBA_PRIVADA_ABC"
+        self.save(self.prefs, {"puestos": [marker]})
+        identity = {"USERNAME": marker, "USER": marker, "GIT_AUTHOR_NAME": marker}
+        res = self.run_session(self.root, identity=identity)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertNotIn(marker, res.stdout + res.stderr)
+        self.assertIn("zona", res.stdout)
+
+    def test_session_rejects_changed_script(self):
+        res = self.run_session(self.root, tamper=True)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertNotIn("CV_ESTADO_INICIAL", res.stdout)
+
+    def test_project_privacy_defaults(self):
+        config = (Path(__file__).resolve().parents[1] / ".codex/config.toml").read_text(encoding="utf-8")
+        self.assertIn("[memories]", config)
+        for field in ("use_memories", "generate_memories"):
+            self.assertIn(field + " = false", config)

@@ -2,6 +2,7 @@
 *
 !/.codex/
 !/.codex/hooks.json
+!/.codex/config.toml
 !/.agents/
 !/.agents/skills/
 !/.agents/skills/cv-ats-human-audit/

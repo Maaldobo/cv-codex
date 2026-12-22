@@ -25,11 +25,13 @@ La tarea perfil permite orientar con intereses, habilidades o antecedentes. Para
 
 ### Inicio automático y sesiones restringidas
 
-En un clon de confianza, [SessionStart](https://learn.chatgpt.com/docs/hooks) invoca `estado --sesion` desde la raíz Git. Revisa `.codex/hooks.json` y los scripts antes de confiar en el hook con `/hooks`. Usa python en Windows y python3 en otros sistemas. Si se omite, se conserva el diagnóstico por petición de AGENTS.md. No necesitas cambiar permisos globales. Al actualizar archivos durante la sesión, vuelve a consultar el estado antes de usarlos.
+En una copia de confianza, [SessionStart](https://learn.chatgpt.com/docs/hooks) produce el mismo resumen que `python -B scripts/cv.py estado --sesion`. El comando funciona sin Git. Parte de la carpeta de la sesión y localiza el primer directorio que contiene `.codex/hooks.json`. Comprueba la huella de `scripts/perfil.py` y carga solo ese módulo en Python aislado. En Windows usa python y en otros sistemas python3. Abre la raíz del proyecto para que Codex descubra las instrucciones, incluso si usas un ZIP.
+
+Revisa el hook y los scripts antes de autorizarlos en tu instalación. Una nueva definición requiere volver a confiar en ella. Si no se carga, el primer saludo también activa el diagnóstico de respaldo de AGENTS.md. Si cambian los datos durante la conversación, repite el diagnóstico. No deduzcas la identidad a partir de la sesión. La [configuración de memorias](https://learn.chatgpt.com/docs/customization/memories) se limita a esta copia y requiere que Codex aplique la configuración del proyecto.
 
 El resumen inicial cubre las cuatro tareas en una sola lectura. El estado con_datos se interpreta como listo para las acciones en disponible y parcial para las demás. Una entrada pendiente se procesa primero. Los valores personales y nombres de archivo no forman parte del resumen. Un error de lectura da revisar. Una sesión que no puede comprobar nada debe decir «estado sin verificar».
 
-Para una descarga ZIP o una sesión sin ejecución de comandos, ejecuta desde una terminal en la raíz una de estas dos variantes.
+Para una sesión sin ejecución de comandos, ejecuta desde una terminal en la raíz una de estas dos variantes.
 
 ```sh
 python -B scripts/cv.py iniciar --tarea buscar
@@ -115,3 +117,5 @@ python -B scripts/privacidad.py
 ```
 
 Las pruebas utilizan carpetas temporales y datos ficticios. La prueba de PDF requiere Tectonic y pypdf. El verificador de publicación opera sobre un clon Git. Compara el índice con el manifiesto, comprueba contenido y detecta archivos adicionales en el índice. Para preparar una actualización revisa cada cambio manualmente, actualiza las huellas con `python -B scripts/privacidad.py --actualizar` en una copia limpia y agrega solo las rutas revisadas al índice. Repite el control antes de publicar. Los detectores automáticos no reconocen todos los datos personales. Revisa también historial, mensajes, autor y correo. Nunca uses una carpeta con perfiles reales para publicar distribuciones.
+
+Si modificas `scripts/perfil.py`, revisa su código y calcula la huella de sus bytes con `python -B -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('scripts/perfil.py').read_bytes()).hexdigest())"`. Actualiza el valor de SHA-256 en ambas variantes del comando de `.codex/hooks.json` antes de regenerar el manifiesto. Las pruebas verifican que el hook rechaza un script distinto y que funciona sin Git desde la raíz y desde subcarpetas.

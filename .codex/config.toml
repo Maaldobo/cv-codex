@@ -1,0 +1,4 @@
+# Esta configuración se aplica solo al proyecto si Codex lo considera de confianza.
+[memories]
+use_memories = false
+generate_memories = false

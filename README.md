@@ -4,9 +4,9 @@ Convierte tu experiencia en criterios de búsqueda, compara vacantes y prepara u
 
 ## Empieza con una frase
 
-1. Descarga el ZIP y descomprímelo o clona el repositorio. Conserva la carpeta oculta `.agents/`.
+1. Descarga el ZIP y descomprímelo o clona el repositorio. Conserva las carpetas ocultas `.agents/` y `.codex/`.
 2. Abre en Codex la carpeta que contiene `AGENTS.md` y este README. Inicia una conversación desde esa carpeta.
-3. Elige una de estas formas de empezar.
+3. Escribe **Hola**. Si el perfil está vacío, Codex inicia la entrevista y pregunta por el tipo de trabajo, la ubicación y la modalidad. También puedes empezar con cualquiera de estas peticiones.
 
 **Ya tengo un CV**
 
@@ -20,13 +20,13 @@ Convierte tu experiencia en criterios de búsqueda, compara vacantes y prepara u
 
 > Analiza esta oferta y dime cuáles son los requisitos indispensables. Después compárala con mi perfil y prepara un borrador. Aquí está el anuncio…
 
-La revisión del perfil comienza cuando envías tu primera petición relacionada con empleo. Si solo quieres entender una oferta, puedes hacerlo sin crear un perfil. Si el sitio exige iniciar sesión o el documento resulta ilegible, puedes pegar el texto relevante.
+El saludo inicia la conversación. No se buscan vacantes ni se crea un perfil hasta que aportes información para continuar. Si solo quieres entender una oferta, puedes hacerlo sin crear un perfil. Si el sitio exige iniciar sesión o el documento resulta ilegible, puedes pegar el texto relevante.
 
 ## Diagnóstico al inicio
 
-En un clon Git, el [hook de inicio](.codex/hooks.json) consulta el perfil al abrir o reanudar una sesión local de Codex. Requiere Git y Python 3.10 o posterior. En Codex CLI revisa el comando en `/hooks` y decide si confías en él y en el proyecto. Hasta entonces Codex puede omitirlo. [Cómo funcionan los hooks de Codex](https://learn.chatgpt.com/docs/hooks).
+El [hook de inicio](.codex/hooks.json) funciona con el ZIP y con un clon. Necesita Python 3.10 o posterior y no invoca Git. Si tu instalación permite hooks locales, revisa el proyecto y el comando antes de confiar en ellos. En Codex CLI puedes hacerlo con `/hooks`. Si se omite el hook, las instrucciones del proyecto piden comprobar el perfil al primer mensaje. [Cómo funcionan los hooks de Codex](https://learn.chatgpt.com/docs/hooks).
 
-Si descargaste el ZIP o tu sesión no puede ejecutar comandos, desde la raíz puedes obtener una primera orientación con una sola orden. Requiere Codex CLI con sesión iniciada.
+Si tu sesión no puede ejecutar comandos, desde la raíz puedes obtener una primera orientación con una sola orden. Requiere Codex CLI con sesión iniciada.
 
 ```sh
 python -B scripts/cv.py iniciar --tarea buscar --codex
@@ -79,6 +79,10 @@ Cada candidatura tiene una guía de entrevista y una prueba del puesto. Para ate
 | `cv-interview-prep` | Prepara entrevistas de selección y ejercicios del puesto. Identifica los ejemplos hipotéticos. |
 
 **Para cambiar tus preferencias**, díselo a Codex. Por ejemplo, «prioriza trabajos presenciales en mi ciudad y deja de usar mi teléfono en los CV». Pídele que identifique qué versiones anteriores necesitan revisión. Guarda estas decisiones en tu perfil privado. Las reglas compartidas en `AGENTS.md` y las skills deben seguir sirviendo a cualquier persona.
+
+## De dónde sale tu perfil
+
+El asistente debe saludar sin nombre. Usa lo que compartas para este proyecto y los datos confirmados en su carpeta privada. No debe deducir tu identidad, profesión ni ubicación de la cuenta, de rutas locales o de conversaciones anteriores. La [configuración local](.codex/config.toml) desactiva el uso y la generación de [memorias](https://learn.chatgpt.com/docs/customization/memories) cuando Codex aplica esa capa. Esto no elimina el historial ni cambia los ajustes de otros proyectos. Usa una carpeta y una conversación nuevas para cada persona.
 
 ## Dónde quedan tus datos
 

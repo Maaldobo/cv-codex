@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "manifiesto.json"
 FILES = {
     ".codex/hooks.json",
+    ".codex/config.toml",
     ".agents/skills/cv-ats-human-audit/SKILL.md",
     ".agents/skills/cv-gap-interview/SKILL.md",
     ".agents/skills/cv-intake-evidence/SKILL.md",

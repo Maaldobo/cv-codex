@@ -207,3 +207,12 @@ def audit_case(root, slug):
         if not refs:
             refs = ids
     return True
+
+
+def session_context(root):
+    """Solo etiquetas de estado. Nunca transmite valores, rutas ni texto de las fuentes."""
+    result = inspect_state(root, all_tasks=True)
+    return {"hookSpecificOutput": {
+        "hookEventName": "SessionStart",
+        "additionalContext": "CV_ESTADO_INICIAL " + json.dumps(result, ensure_ascii=True),
+    }}

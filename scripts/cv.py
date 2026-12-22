@@ -11,7 +11,7 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from perfil import inspect_state, safe, validate_fact, scaffold, audit_case
+from perfil import inspect_state, safe, validate_fact, scaffold, audit_case, session_context
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "plantillas" / "cv.tex.tpl"
@@ -244,15 +244,6 @@ def release(args):
         (ready / "cv.tex").write_bytes(tex.encode())
         ready.rename(destination)
     print(destination)
-
-
-def session_context(root):
-    """Solo etiquetas de estado. Nunca transmite valores, rutas ni texto de las fuentes."""
-    result = inspect_state(root, all_tasks=True)
-    return {"hookSpecificOutput": {
-        "hookEventName": "SessionStart",
-        "additionalContext": "CV_ESTADO_INICIAL " + json.dumps(result, ensure_ascii=True),
-    }}
 
 
 def start(root, task, use_codex):

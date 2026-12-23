@@ -24,6 +24,14 @@ El saludo inicia la conversación. No se buscan vacantes ni se crea un perfil ha
 
 Al adjuntar un CV en PDF, Codex intenta leerlo antes de hacer preguntas. Si una página está escaneada, ejecuta OCR local sin que tengas que pedirlo. Necesita Python 3.10+, `pypdf` y `pdftoppm` (Poppler) para el escaneo. En Windows intenta el OCR de Windows con el idioma instalado. En macOS y Linux, o como alternativa en Windows, usa Tesseract con el modelo del idioma. El lector distingue español e inglés automáticamente y conserva el PDF original. Para OCR en inglés necesitas el idioma de Windows o el modelo `eng` de Tesseract. Si el modelo adecuado falta, Codex señala la lectura provisional y aprovecha lo que pueda verificar. La [guía de OCR](GUIA_CV.md#leer-un-cv-escaneado) explica cómo usar un Tesseract portátil.
 
+### Resultado de la prueba bilingüe
+
+En una prueba manual en Codex de escritorio para Windows se revisó un CV ficticio de dos páginas escaneadas sin capa de texto. Se usó OCR de Windows en español para la primera página y Tesseract con el modelo de inglés para la segunda. El lector eligió el idioma de cada página automáticamente. Codex recuperó información de ambas y preguntó únicamente por la modalidad de trabajo, el único filtro pendiente.
+
+Después de confirmar ese filtro, Codex comparó dos vacantes y preparó un expediente local. Se verificó el CV en PDF de una página, su texto seleccionable y el enlace de correo. Las dos preguntas de entrevista fueron satisfactorias y la prueba práctica de control documental obtuvo 100/100. La entrega simulada coincidió con la versión revisada y el escaneo original quedó intacto.
+
+La prueba utilizó motores de OCR locales ya disponibles. Para repetirla, consulta la [configuración del lector](GUIA_CV.md#leer-un-cv-escaneado).
+
 ## Diagnóstico al inicio
 
 El [hook de inicio](.codex/hooks.json) funciona con el ZIP y con un clon. Necesita Python 3.10 o posterior y no invoca Git. Si tu instalación permite hooks locales, revisa el proyecto y el comando antes de confiar en ellos. En Codex CLI puedes hacerlo con `/hooks`. Si se omite el hook, las instrucciones del proyecto piden comprobar el perfil al primer mensaje. [Cómo funcionan los hooks de Codex](https://learn.chatgpt.com/docs/hooks).

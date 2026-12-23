@@ -22,6 +22,8 @@ Convierte tu experiencia en criterios de búsqueda, compara vacantes y prepara u
 
 El saludo inicia la conversación. No se buscan vacantes ni se crea un perfil hasta que aportes información para continuar. Si solo quieres entender una oferta, puedes hacerlo sin crear un perfil. Si el sitio exige iniciar sesión o el documento resulta ilegible, puedes pegar el texto relevante.
 
+Al adjuntar un CV en PDF, Codex intenta leerlo antes de hacer preguntas. Si una página está escaneada, ejecuta OCR local sin que tengas que pedirlo. Necesita Python 3.10+, `pypdf` y `pdftoppm` (Poppler) para el escaneo. En Windows intenta el OCR de Windows con el idioma instalado. En macOS y Linux, o como alternativa en Windows, usa Tesseract con el modelo del idioma. El flujo admite español e inglés y conserva el PDF original. Si falta algún componente, Codex señala las páginas afectadas y aprovecha el resto del documento.
+
 ## Diagnóstico al inicio
 
 El [hook de inicio](.codex/hooks.json) funciona con el ZIP y con un clon. Necesita Python 3.10 o posterior y no invoca Git. Si tu instalación permite hooks locales, revisa el proyecto y el comando antes de confiar en ellos. En Codex CLI puedes hacerlo con `/hooks`. Si se omite el hook, las instrucciones del proyecto piden comprobar el perfil al primer mensaje. [Cómo funcionan los hooks de Codex](https://learn.chatgpt.com/docs/hooks).

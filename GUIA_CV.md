@@ -134,3 +134,15 @@ python -B scripts/privacidad.py
 Las pruebas utilizan carpetas temporales y datos ficticios. La prueba de PDF requiere Tectonic y pypdf. El verificador de publicación opera sobre un clon Git. Compara el índice con el manifiesto, comprueba contenido y detecta archivos adicionales en el índice. Para preparar una actualización revisa cada cambio manualmente, actualiza las huellas con `python -B scripts/privacidad.py --actualizar` en una copia limpia y agrega solo las rutas revisadas al índice. Repite el control antes de publicar. Los detectores automáticos no reconocen todos los datos personales. Revisa también historial, mensajes, autor y correo. Nunca uses una carpeta con perfiles reales para publicar distribuciones.
 
 Si modificas `scripts/perfil.py`, revisa su código y calcula la huella de sus bytes con `python -B -c "import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('scripts/perfil.py').read_bytes()).hexdigest())"`. Actualiza el valor de SHA-256 en ambas variantes del comando de `.codex/hooks.json` antes de regenerar el manifiesto. Las pruebas verifican que el hook rechaza un script distinto y que funciona sin Git desde la raíz y desde subcarpetas.
+
+## Leer un CV escaneado
+
+Puedes diagnosticar el lector sobre un archivo propio con este comando desde la raíz.
+
+```sh
+python -B scripts/leer_cv_pdf.py "ruta/al/CV.pdf"
+```
+
+El comando devuelve texto y método por página como JSON. Su salida puede contener información personal. El PDF original queda intacto. El lector requiere `pypdf`. Cuando una página no tiene capa legible, la renderiza con `pdftoppm` en un directorio temporal y ejecuta OCR local. La presencia de una imagen y un encabezado de menos de cinco palabras también activa OCR. Si el PDF incluye una capa de texto más extensa pero incompleta, contrasta la extracción con la página y aclara cualquier duda antes de guardar hechos.
+
+Se intenta primero el reconocimiento de Windows en esa plataforma. Si el idioma no está disponible, usa Tesseract si está instalado. En otras plataformas se usa Tesseract. El comando usa español por defecto y admite `--idioma en` para inglés. En Windows instala el reconocimiento óptico del idioma en Configuración. Para Tesseract revisa que `tesseract --list-langs` incluya `spa` o `eng`. Si una página no se pudo leer, el resultado conserva el texto disponible y marca `completo: false`. En ese caso, comparte el texto de esa página o aporta una copia legible.

@@ -29,9 +29,12 @@ FILES = {
     "plantillas/cv.tex.tpl",
     "scripts/cv.py",
     "scripts/perfil.py",
+    "scripts/leer_cv_pdf.py",
+    "scripts/ocr_windows.ps1",
     "scripts/privacidad.py",
     "tests/test_cv.py",
     "tests/test_flujo.py",
+    "tests/test_ocr.py",
     "tests/test_privacidad.py",
 }
 CHECKS = {

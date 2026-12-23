@@ -11,9 +11,60 @@ import sys
 import tempfile
 from pathlib import Path
 
+from perfil import safe
+
+ROOT = Path(__file__).resolve().parents[1]
 TOOL_TIMEOUT = 45
 OCR_HELPER = Path(__file__).with_name("ocr_windows.ps1")
 LANGUAGES = {"es": "spa", "en": "eng"}
+
+
+LANGUAGE_WORDS = {
+    "es": frozenset("""
+        los las una del para con desde hasta entre donde por lunes viernes
+        empleo trabajo experiencia estudios formación horario jornada búsqueda
+        disponibilidad auxiliar almacén habilidades puesto español inglés
+    """.split()),
+    "en": frozenset("""
+        the and with from through for worked years since english spanish monday friday
+        work skills experience education training warehouse stockroom inventory resume
+        employment assistant availability completed looking count search
+    """.split()),
+}
+
+
+def text_language(text):
+    """Usa palabras distintivas del CV como indicios, incluso en una lectura preliminar."""
+    words = set(re.findall(r"[^\W\d_]+", text.casefold()))
+    spanish = len(words & LANGUAGE_WORDS["es"])
+    english = len(words & LANGUAGE_WORDS["en"])
+    if english >= 3 and english - spanish >= 2:
+        return "en"
+    if spanish >= 3 and spanish - english >= 2:
+        return "es"
+    return None
+
+
+def tesseract_options():
+    """Admite una ruta portátil configurada explícitamente en esta copia privada."""
+    config = safe(ROOT, ROOT / "privado/ocr.json")
+    if not config.exists():
+        return shutil.which("tesseract"), []
+    values = json.loads(config.read_text(encoding="utf-8-sig"))
+    if not isinstance(values, dict) or set(values) != {"tesseract", "directorio_datos"}:
+        raise ValueError("Configuración OCR privada inválida")
+    if not all(isinstance(value, str) for value in values.values()):
+        raise ValueError("Configuración OCR privada inválida")
+    executable = Path(values["tesseract"])
+    data_dir = Path(values["directorio_datos"])
+    for path in (executable, data_dir):
+        if not path.is_absolute() or path.anchor.startswith(("\\\\", "//")):
+            raise ValueError("Usa rutas locales absolutas para Tesseract")
+    if executable.name.lower() not in ("tesseract", "tesseract.exe") or not executable.is_file():
+        raise ValueError("Ejecutable Tesseract no disponible")
+    if not data_dir.is_dir():
+        raise ValueError("Directorio de modelos Tesseract no disponible")
+    return str(executable), ["--tessdata-dir", str(data_dir)]
 
 
 def run_tool(command, *, env=None):
@@ -44,15 +95,48 @@ def recognize(image, language):
                 return "ocr_windows", result["idioma"], result["texto"].strip()
         except (OSError, subprocess.SubprocessError, ValueError, KeyError):
             pass
-    tesseract = shutil.which("tesseract")
+    try:
+        tesseract, options = tesseract_options()
+    except (OSError, ValueError):
+        return None
     if tesseract:
         try:
-            text = run_tool([tesseract, str(image), "stdout", "-l", LANGUAGES[language]])
+            text = run_tool([tesseract, *options, str(image), "stdout", "-l", LANGUAGES[language]])
             if text:
                 return "ocr_tesseract", language, text
         except (OSError, subprocess.SubprocessError):
             pass
     return None
+
+
+def ocr_page(image, language):
+    if language != "auto":
+        result = recognize(image, language)
+        if result is None:
+            return {"problema": "ocr_sin_texto_o_sin_motor_para_el_idioma"}
+        method, recognized_language, text = result
+        return {"metodo": method, "idioma": recognized_language, "texto": text}
+
+    readings = []
+    for candidate in LANGUAGES:
+        result = recognize(image, candidate)
+        if result is None:
+            continue
+        method, recognized_language, text = result
+        detected = text_language(text)
+        data = {"metodo": method, "idioma": recognized_language, "texto": text}
+        if detected == candidate:
+            return {**data, "idioma_detectado": detected}
+        readings.append((detected, data))
+
+    if not readings:
+        return {"problema": "ocr_sin_texto_o_sin_motor_para_el_idioma"}
+    # Una lectura útil puede servir para orientar, pero no acredita el idioma detectado.
+    for detected, data in readings:
+        if detected:
+            return {**data, "idioma_detectado": detected,
+                    "problema": "ocr_resultado_no_confirmado_en_el_idioma_detectado"}
+    return {**readings[0][1], "aviso": "ocr_idioma_indeterminado"}
 
 
 def scan_page(renderer, pdf, number, directory, language):
@@ -63,18 +147,14 @@ def scan_page(renderer, pdf, number, directory, language):
         # Limita las dimensiones del bitmap, incluso con páginas de tamaño atípico.
         run_tool([renderer, "-f", str(number), "-l", str(number), "-singlefile",
                   "-scale-to", "2600", "-gray", "-png", str(pdf), str(image.with_suffix(""))])
-        result = recognize(image, language)
+        return ocr_page(image, language)
     except (OSError, subprocess.SubprocessError):
         return {"problema": "renderizado_fallido"}
     finally:
         image.unlink(missing_ok=True)
-    if result is None:
-        return {"problema": "ocr_sin_texto_o_sin_motor_para_el_idioma"}
-    method, recognized_language, text = result
-    return {"metodo": method, "idioma": recognized_language, "texto": text}
 
 
-def read_pdf(pdf, language):
+def read_pdf(pdf, language="auto"):
     from pypdf import PdfReader
 
     renderer = shutil.which("pdftoppm")
@@ -92,14 +172,15 @@ def read_pdf(pdf, language):
             else:
                 data = {"metodo": "capa_texto", "texto": text}
             pages.append({"pagina": number, **data})
-    return {"completo": bool(pages) and all(page["metodo"] != "no_leida" for page in pages),
+    return {"completo": bool(pages) and all("problema" not in page for page in pages),
             "paginas": pages}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path, help="Ruta del PDF adjunto")
-    parser.add_argument("--idioma", choices=LANGUAGES, default="es", help="Idioma del OCR")
+    parser.add_argument("--idioma", choices=("auto", *LANGUAGES), default="auto",
+                        help="Detecta el idioma del escaneo o usa el indicado")
     args = parser.parse_args()
     logging.getLogger("pypdf").setLevel(logging.ERROR)
     try:

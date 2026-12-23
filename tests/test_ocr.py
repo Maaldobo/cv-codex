@@ -1,3 +1,4 @@
+import json
 import sys
 import tempfile
 import unittest
@@ -87,3 +88,84 @@ class RenderTest(unittest.TestCase):
             with patch.object(reader, "run_tool"), patch.object(reader, "recognize", return_value=None):
                 result = reader.scan_page("pdftoppm", Path("adjunto.pdf"), 1, Path(temp), "es")
         self.assertIn("problema", result)
+
+class AutomaticLanguageTest(unittest.TestCase):
+    english = "Warehouse inventory assistant. Work experience with stock count and labels."
+    spanish = "Auxiliar de almacén con experiencia en control de inventario y jornada completa."
+
+    def test_english_uses_english_recognition(self):
+        with patch.object(reader, "recognize", side_effect=[
+            ("ocr_windows", "es-MX", self.english),
+            ("ocr_tesseract", "en", self.english),
+        ]) as recognize:
+            result = reader.ocr_page(Path("pagina.png"), "auto")
+        self.assertEqual([c.args[1] for c in recognize.call_args_list], ["es", "en"])
+        self.assertEqual(result["metodo"], "ocr_tesseract")
+        self.assertEqual(result["idioma"], "en")
+        self.assertEqual(result["idioma_detectado"], "en")
+
+    def test_spanish_uses_native_result_without_second_pass(self):
+        with patch.object(reader, "recognize",
+                          return_value=("ocr_windows", "es-MX", self.spanish)) as recognize:
+            result = reader.ocr_page(Path("pagina.png"), "auto")
+        recognize.assert_called_once_with(Path("pagina.png"), "es")
+        self.assertEqual(result["idioma"], "es-MX")
+        self.assertEqual(result["idioma_detectado"], "es")
+
+    def test_missing_english_leaves_spanish_reading_provisional(self):
+        with patch.object(reader, "recognize",
+                          side_effect=[("ocr_windows", "es-MX", self.english), None]):
+            result = reader.ocr_page(Path("pagina.png"), "auto")
+        self.assertEqual(result["idioma"], "es-MX")
+        self.assertEqual(result["idioma_detectado"], "en")
+        self.assertIn("problema", result)
+        self.assertEqual(result["texto"], self.english)
+
+    def test_english_only_installation(self):
+        with patch.object(reader, "recognize",
+                          side_effect=[None, ("ocr_tesseract", "en", self.english)]):
+            result = reader.ocr_page(Path("pagina.png"), "auto")
+        self.assertEqual(result["idioma"], "en")
+        self.assertNotIn("problema", result)
+
+    def test_short_text_is_indeterminate(self):
+        with patch.object(reader, "recognize", side_effect=[("ocr_windows", "es-MX", "IB-39"), None]):
+            result = reader.ocr_page(Path("pagina.png"), "auto")
+        self.assertIn("aviso", result)
+        self.assertNotIn("idioma_detectado", result)
+
+    def test_explicit_language_keeps_existing_behavior(self):
+        with patch.object(reader, "recognize",
+                          return_value=("ocr_tesseract", "en", self.english)) as recognize:
+            result = reader.ocr_page(Path("pagina.png"), "en")
+        recognize.assert_called_once_with(Path("pagina.png"), "en")
+        self.assertEqual(result["idioma"], "en")
+
+
+class TesseractConfigTest(unittest.TestCase):
+    def test_portable_executable_and_model_directory(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            private = root / "privado"
+            private.mkdir()
+            executable = root / "tesseract.exe"
+            executable.touch()
+            models = root / "modelos"
+            models.mkdir()
+            (private / "ocr.json").write_text(json.dumps({
+                "tesseract": str(executable), "directorio_datos": str(models)
+            }), encoding="utf-8")
+            with patch.object(reader, "ROOT", root):
+                self.assertEqual(reader.tesseract_options(),
+                                 (str(executable), ["--tessdata-dir", str(models)]))
+
+    def test_portable_config_rejects_relative_executable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            private = root / "privado"
+            private.mkdir()
+            (private / "ocr.json").write_text(json.dumps({
+                "tesseract": "tesseract.exe", "directorio_datos": str(root)
+            }), encoding="utf-8")
+            with patch.object(reader, "ROOT", root), self.assertRaises(ValueError):
+                reader.tesseract_options()

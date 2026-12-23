@@ -22,7 +22,7 @@ Convierte tu experiencia en criterios de búsqueda, compara vacantes y prepara u
 
 El saludo inicia la conversación. No se buscan vacantes ni se crea un perfil hasta que aportes información para continuar. Si solo quieres entender una oferta, puedes hacerlo sin crear un perfil. Si el sitio exige iniciar sesión o el documento resulta ilegible, puedes pegar el texto relevante.
 
-Al adjuntar un CV en PDF, Codex intenta leerlo antes de hacer preguntas. Si una página está escaneada, ejecuta OCR local sin que tengas que pedirlo. Necesita Python 3.10+, `pypdf` y `pdftoppm` (Poppler) para el escaneo. En Windows intenta el OCR de Windows con el idioma instalado. En macOS y Linux, o como alternativa en Windows, usa Tesseract con el modelo del idioma. El flujo admite español e inglés y conserva el PDF original. Si falta algún componente, Codex señala las páginas afectadas y aprovecha el resto del documento.
+Al adjuntar un CV en PDF, Codex intenta leerlo antes de hacer preguntas. Si una página está escaneada, ejecuta OCR local sin que tengas que pedirlo. Necesita Python 3.10+, `pypdf` y `pdftoppm` (Poppler) para el escaneo. En Windows intenta el OCR de Windows con el idioma instalado. En macOS y Linux, o como alternativa en Windows, usa Tesseract con el modelo del idioma. El lector distingue español e inglés automáticamente y conserva el PDF original. Para OCR en inglés necesitas el idioma de Windows o el modelo `eng` de Tesseract. Si el modelo adecuado falta, Codex señala la lectura provisional y aprovecha lo que pueda verificar. La [guía de OCR](GUIA_CV.md#leer-un-cv-escaneado) explica cómo usar un Tesseract portátil.
 
 ## Diagnóstico al inicio
 
